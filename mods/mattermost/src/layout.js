@@ -7,7 +7,7 @@ import { v_flex, h_flex } from "gpui-base";
 import { settings } from "herdr";
 import { alpha, clock, MONTHS } from "../main.js";
 
-export const NARROW = 620, FULL = 1500;
+export const RAIL = 160, NARROW = 620, FULL = 1500;
 // The block's widths folded and open. The layout's `min` has to allow FOLD_W, so the panel itself keeps a drag
 // from leaving it narrower than UNFOLD_W.
 export const FOLD_W = 52, UNFOLD_W = 420;

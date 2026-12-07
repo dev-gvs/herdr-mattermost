@@ -20,7 +20,7 @@ import { ResetStatusDialog, RESET_W, resetHeight, resetCheck, answerReset, statu
 import { openOwnOverlay as openOverlay, isPopout, popoutName, openPopout, loadPopout, handDrafts, takeDrafts, toPanel, isExpandKey, rhsExpandKey, shrinkOnPress, rhsButtons, BACK_TIPS, POPOUT_TIP } from "./src/rhs.js";
 import { demoApi, demoStatus, DEMO } from "./demo/demo.js";
 import { Find } from "./src/find.js";
-import { foldedRail, FOLD_W, UNFOLD_W, modeOf, listWidth, contextBeside, CONTEXT_W, sectionTabs, rail, strip, listRow, scrollList, iconTile, iconButton as barButton, button, header, headerNote, empty, nothingPicked, shortTime,
+import { foldedRail, FOLD_W, UNFOLD_W, RAIL, modeOf, listWidth, contextBeside, CONTEXT_W, sectionTabs, rail, strip, listRow, scrollList, iconTile, iconButton as barButton, button, header, headerNote, empty, nothingPicked, shortTime,
   draftsList, draftReader, meList, meReader, SECTIONS, VIOLET, AMBER, countBadge } from "./src/layout.js";
 import { JIRA, jiraFor } from "./src/jira.js";
 
@@ -2664,8 +2664,15 @@ export default class Mattermost extends View {
     return modeOf(this.units());
   }
 
+  // In a foldable row block, waiting for layout.resize on unfold (or starting at FOLD_W before the first
+  // measurement) leaves the block too narrow for the panel and lays every TextView out at 0 px wide.
+  tooNarrow() {
+    return this.foldable() && (!this.width || this.units() < RAIL);
+  }
+
   // What decides the columns, so a resize that changes none of it redraws nothing.
   shape() {
+    if (this.tooNarrow()) return "r";
     const w = this.units(), mode = modeOf(w);
     return `${mode}:${listWidth(mode, w)}:${contextBeside(mode, w)}:${Math.round((this.height || 0) / this.zoom() / 50)}`;
   }
@@ -2733,12 +2740,12 @@ export default class Mattermost extends View {
   }
 
   unfold(key, cx) {
+    const id = this.block();
+    if (id) command("layout.resize", { id, px: UNFOLD_W });
     this.folded = false;
     localStorage.removeItem("folded");
     if (key) this.showSection(key, cx);
-    const id = this.block();
-    if (id) command("layout.resize", { id, px: UNFOLD_W });
-    this.redraw(cx);
+    else this.redraw(cx);
   }
 
   // Folding needs the layout's min at FOLD_W, which would let a drag leave the panel anywhere in between. Once a
@@ -2759,8 +2766,9 @@ export default class Mattermost extends View {
   }
 
   columns(t) {
-    const mode = this.mode(), w = this.units();
     if (this.folded) return foldedRail(this, t);
+    if (this.tooNarrow()) return this.width ? foldedRail(this, t) : div();
+    const mode = this.mode(), w = this.units();
     const banner = !this.live && this.wsError && !this.bannerHidden
       ? [h_flex().h(26).flex_none().px(11).gap(8).items_center().bg(alpha(AMBER, 0.14)).text_size(12).text_color(AMBER)
         .child(svg("mods/mattermost/icons/info.svg").size(13).flex_none())
@@ -3355,8 +3363,7 @@ export default class Mattermost extends View {
   }
 
   // Which rows got built was decided from the old heights, so a row that changed height leaves the spacers wrong
-  // until something renders again. After unfolding, rows are first drawn at the folded width, tall from wrapping,
-  // and once they shrink only the last few stay built above a blank spacer.
+  // until something renders again — e.g. when widening the panel shrinks wrapped posts above a blank spacer.
   rowMeasured(sc, rowKey, size, cx) {
     const h = size.height / this.zoom();
     const changed = Math.abs((sc.heights.get(rowKey) ?? EST_ROW) - h) >= 1;
