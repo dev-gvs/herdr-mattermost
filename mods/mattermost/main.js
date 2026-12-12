@@ -164,7 +164,7 @@ const CONVERSATION_W = 760;
 // Half the date label's height: the label is centered on the line between two posts.
 const DATE_HALF = 13;
 // TextView's own gap between paragraphs, for a message split into two blocks at a paragraph break.
-const PARAGRAPH_GAP = "0.75rem";
+const PARAGRAPH_GAP = 7;
 const scrollState = () => ({ offset: 0, viewH: 0, viewW: 0, contentH: 0, heights: new Map() });
 const STATUS = { online: ["online", "#3db887"], away: ["away", "#f5ab00"], dnd: ["dnd", "#d24b4e"] };
 // Mattermost's own UI font, so text and weights match the desktop app.
@@ -3859,6 +3859,10 @@ export default class Mattermost extends View {
       if (part.line) return this.emojiLine(id, part.line, t, part.labelled ? this.editedLabel(p, t) : null);
       if (part.image) return div().py(2).child(remoteImage(this, id, part.image.url, p, { ...part.image, maxW }, t));
       const text = TextView.markdown(`md-${id}`, part.md).selectable(true).on_link_click((url, cx) => this.follow(url, cx));
+      text.text_style?.({
+        paragraph_gap: PARAGRAPH_GAP, link: t.accent, link_underline: "hover",
+        inline_code: { bg: alpha(t.foreground, 0.08), color: t.foreground, border: alpha(t.foreground, 0.16), radius: 4, px: 4 },
+      });
       // A TextView in a row is as wide as its text, so the label follows the line, and wraps under it when the line fills the row.
       return part.labelled ? h_flex().flex_wrap().items_center().gap_x(4).when(part.gap, (el) => el.mt(PARAGRAPH_GAP))
         .child(div().max_w_full().child(text)).child(this.editedLabel(p, t)) : text;

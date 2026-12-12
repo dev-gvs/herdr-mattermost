@@ -22,10 +22,12 @@ export function isWithinCodeBlock(message, caret) {
 // A private-use character nobody types, standing in for the selection while it's found.
 const MARK = "\uE000";
 
-// Herdr's text state can set the selection but not read it. Replacing the selection with a marker shows
-// where it was, and what's missing from the text is what it held; the text then goes back as it was.
 export function readSelection(input) {
   const before = input.value();
+  if (input.selected_range) {
+    const { start, end } = input.selected_range();
+    return { message: before, selectionStart: start, selectionEnd: end };
+  }
   input.replace(MARK);
   const after = input.value();
   let start = 0;
